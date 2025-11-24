@@ -1,0 +1,39 @@
+FROM php:8.2-fpm-alpine
+
+# Обновляем пакеты и устанавливаем системные зависимости
+RUN apk update && apk add --no-cache \
+    mysql-client \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    libpng-dev \
+    libzip-dev \
+    zip \
+    unzip \
+    curl \
+    libxml2-dev
+
+# Устанавливаем PHP расширения
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg && \
+    docker-php-ext-install \
+    pdo \
+    pdo_mysql \
+    mysqli \
+    gd \
+    zip \
+    opcache \
+    exif \
+    xml
+
+# Устанавливаем Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Создаем кастомную конфигурацию PHP
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+# Настраиваем права
+RUN chown -R www-data:www-data /var/www/html
+
+WORKDIR /var/www/html
+
+EXPOSE 9000
+CMD ["php-fpm"]
